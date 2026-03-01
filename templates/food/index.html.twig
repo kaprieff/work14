@@ -1,0 +1,49 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Система управления заказами еды{% endblock %}
+
+{% block body %}
+<div class="container mt-5">
+    <h1>🍽️ Система управления заказами еды</h1>
+    
+    <div class="mt-4">
+        <h3>📊 Аналитические запросы:</h3>
+        
+        <div class="mb-3">
+            <h5>1. Клиенты и количество заказов</h5>
+            <p>Кто у нас ел и сколько раз заказывал</p>
+            <a href="{{ path('clients_orders') }}" class="btn btn-primary">Показать</a>
+        </div>
+        
+        <div class="mb-3">
+            <h5>2. Заказы с общей суммой</h5>
+            <p>Сколько денег потрачено в каждом заказе</p>
+            <a href="{{ path('orders_with_total') }}" class="btn btn-primary">Показать</a>
+        </div>
+        
+        <div class="mb-3">
+            <h5>3. Топ-3 лучших клиента</h5>
+            <p>Кто больше всех денег оставил</p>
+            <a href="{{ path('top_3_clients') }}" class="btn btn-primary">Показать</a>
+        </div>
+        
+        <div class="mb-3">
+            <h5>4. Средняя сумма заказа</h5>
+            <p>На какую сумму в среднем покупают</p>
+            <a href="{{ path('average_order') }}" class="btn btn-primary">Показать</a>
+        </div>
+        
+        <div class="mb-3">
+            <h5>5. Самое дорогое блюдо</h5>
+            <p>Что нужно рекламировать</p>
+            <a href="{{ path('most_expensive_dish') }}" class="btn btn-primary">Показать</a>
+        </div>
+    </div>
+    
+    <div class="mt-4">
+        <h3>📝 Тестовые данные:</h3>
+        <p>Добавить клиентов, блюда и заказы</p>
+        <a href="{{ path('add_test_data') }}" class="btn btn-success">Добавить</a>
+    </div>
+</div>
+{% endblock %}

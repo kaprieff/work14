@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Клиенты и количество заказов{% endblock %}
+
+{% block body %}
+<div class="container mt-5">
+    <h1>👥 Клиенты и количество заказов</h1>
+    
+    <a href="{{ path('app_home') }}" class="btn btn-secondary mb-3">← На главную</a>
+    
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>№</th>
+                <th>Имя</th>
+                <th>Телефон</th>
+                <th>Количество заказов</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for client in clients %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ client.name }}</td>
+                <td>{{ client.phone }}</td>
+                <td>{{ client.order_count }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="4">Нет данных</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

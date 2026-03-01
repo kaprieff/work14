@@ -1,0 +1,18 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Самое дорогое блюдо{% endblock %}
+
+{% block body %}
+<div class="container mt-5">
+    <h1>⭐ Самое дорогое блюдо</h1>
+    
+    <a href="{{ path('app_home') }}" class="btn btn-secondary mb-3">← На главную</a>
+    
+    <div class="alert alert-success">
+        <h3>Название блюда:</h3>
+        <p class="display-5">{{ dish.name }}</p>
+        <h3>Цена:</h3>
+        <p class="display-4">{{ dish.price }} ₽</p>
+    </div>
+</div>
+{% endblock %}

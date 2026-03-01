@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Средняя сумма заказа{% endblock %}
+
+{% block body %}
+<div class="container mt-5">
+    <h1>💰 Средняя сумма заказа</h1>
+    
+    <a href="{{ path('app_home') }}" class="btn btn-secondary mb-3">← На главную</a>
+    
+    <div class="alert alert-info">
+        <h3>Средняя сумма одного заказа:</h3>
+        <p class="display-4">{{ average }} ₽</p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Заказы с общей суммой{% endblock %}
+
+{% block body %}
+<div class="container mt-5">
+    <h1>📋 Заказы с общей суммой</h1>
+    
+    <a href="{{ path('app_home') }}" class="btn btn-secondary mb-3">← На главную</a>
+    
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>№ заказа</th>
+                <th>Дата</th>
+                <th>Клиент</th>
+                <th>Блюда</th>
+                <th>Сумма</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for order in orders %}
+            <tr>
+                <td>{{ order.order_id }}</td>
+                <td>{{ order.created_at }}</td>
+                <td>{{ order.client_name }}</td>
+                <td>{{ order.dishes_list }}</td>
+                <td>{{ order.total_amount }} ₽</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5">Нет данных</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
