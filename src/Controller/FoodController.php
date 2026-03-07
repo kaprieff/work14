@@ -23,22 +23,15 @@ class FoodController extends AbstractController
     #[Route('/clients-orders', name: 'clients_orders')]
     public function clientsOrders(EntityManagerInterface $em): Response
     {
-        $conn = $em->getConnection();
+        $qb = $em->createQueryBuilder();
         
-        $sql = "
-            SELECT 
-                c.name,
-                c.phone,
-                COUNT(o.id) as order_count
-            FROM client c
-            LEFT JOIN `order` o ON c.id = o.client_id
-            GROUP BY c.id, c.name, c.phone
-            ORDER BY order_count DESC
-        ";
+        $qb->select('c.name', 'c.phone', 'COUNT(o.id) as order_count')
+           ->from('App\Entity\Client', 'c')
+           ->leftJoin('c.orders', 'o')
+           ->groupBy('c.id')
+           ->orderBy('order_count', 'DESC');
         
-        $stmt = $conn->prepare($sql);
-        $result = $stmt->executeQuery();
-        $clients = $result->fetchAllAssociative();
+        $clients = $qb->getQuery()->getResult();
         
         return $this->render('food/clients_orders.html.twig', [
             'clients' => $clients
@@ -48,26 +41,33 @@ class FoodController extends AbstractController
     #[Route('/orders-with-total', name: 'orders_with_total')]
     public function ordersWithTotal(EntityManagerInterface $em): Response
     {
-        $conn = $em->getConnection();
+        $orders = [];
         
-        $sql = "
-            SELECT 
-                o.id as order_id,
-                o.created_at,
-                c.name as client_name,
-                GROUP_CONCAT(d.name SEPARATOR ', ') as dishes_list,
-                SUM(d.price) as total_amount
-            FROM `order` o
-            JOIN client c ON o.client_id = c.id
-            JOIN order_dish od ON o.id = od.order_id
-            JOIN dish d ON od.dish_id = d.id
-            GROUP BY o.id, o.created_at, c.name
-            ORDER BY o.created_at DESC
-        ";
+        $qb = $em->createQueryBuilder();
+        $qb->select('o')
+           ->from('App\Entity\Order', 'o')
+           ->join('o.client', 'c')
+           ->orderBy('o.createdAt', 'DESC');
         
-        $stmt = $conn->prepare($sql);
-        $result = $stmt->executeQuery();
-        $orders = $result->fetchAllAssociative();
+        $customerOrders = $qb->getQuery()->getResult();
+        
+        foreach ($customerOrders as $order) {
+            $dishesList = [];
+            $totalAmount = 0;
+            
+            foreach ($order->getDishes() as $dish) {
+                $dishesList[] = $dish->getName();
+                $totalAmount += $dish->getPrice();
+            }
+            
+            $orders[] = [
+                'order_id' => $order->getId(),
+                'created_at' => $order->getCreatedAt(),
+                'client_name' => $order->getClient()->getName(),
+                'dishes_list' => implode(', ', $dishesList),
+                'total_amount' => $totalAmount
+            ];
+        }
         
         return $this->render('food/orders_with_total.html.twig', [
             'orders' => $orders
@@ -77,26 +77,18 @@ class FoodController extends AbstractController
     #[Route('/top-3-clients', name: 'top_3_clients')]
     public function top3Clients(EntityManagerInterface $em): Response
     {
-        $conn = $em->getConnection();
+        $qb = $em->createQueryBuilder();
         
-        $sql = "
-            SELECT 
-                c.name,
-                c.phone,
-                COUNT(DISTINCT o.id) as total_orders,
-                SUM(d.price) as total_spent
-            FROM client c
-            JOIN `order` o ON c.id = o.client_id
-            JOIN order_dish od ON o.id = od.order_id
-            JOIN dish d ON od.dish_id = d.id
-            GROUP BY c.id, c.name, c.phone
-            ORDER BY total_spent DESC
-            LIMIT 3
-        ";
+        $qb->select('c.name', 'c.phone', 'COUNT(DISTINCT o.id) as total_orders')
+           ->addSelect('SUM(d.price) as total_spent')
+           ->from('App\Entity\Client', 'c')
+           ->join('c.orders', 'o')
+           ->join('o.dishes', 'd')
+           ->groupBy('c.id')
+           ->orderBy('total_spent', 'DESC')
+           ->setMaxResults(3);
         
-        $stmt = $conn->prepare($sql);
-        $result = $stmt->executeQuery();
-        $topClients = $result->fetchAllAssociative();
+        $topClients = $qb->getQuery()->getResult();
         
         return $this->render('food/top_3_clients.html.twig', [
             'top_clients' => $topClients
@@ -106,48 +98,40 @@ class FoodController extends AbstractController
     #[Route('/average-order', name: 'average_order')]
     public function averageOrder(EntityManagerInterface $em): Response
     {
-        $conn = $em->getConnection();
+        $qb = $em->createQueryBuilder();
         
-        $sql = "
-            SELECT 
-                AVG(order_total) as average_amount
-            FROM (
-                SELECT 
-                    o.id,
-                    SUM(d.price) as order_total
-                FROM `order` o
-                JOIN order_dish od ON o.id = od.order_id
-                JOIN dish d ON od.dish_id = d.id
-                GROUP BY o.id
-            ) as order_totals
-        ";
+        $qb->select('o.id', 'SUM(d.price) as order_total')
+           ->from('App\Entity\Order', 'o')
+           ->join('o.dishes', 'd')
+           ->groupBy('o.id');
         
-        $stmt = $conn->prepare($sql);
-        $result = $stmt->executeQuery();
-        $average = $result->fetchAssociative();
+        $orderTotals = $qb->getQuery()->getResult();
+        
+        $average = 0;
+        if (!empty($orderTotals)) {
+            $totalSum = 0;
+            foreach ($orderTotals as $order) {
+                $totalSum += $order['order_total'];
+            }
+            $average = $totalSum / count($orderTotals);
+        }
         
         return $this->render('food/average_order.html.twig', [
-            'average' => $average['average_amount'] ?? 0
+            'average' => round($average, 2)
         ]);
     }
 
     #[Route('/most-expensive-dish', name: 'most_expensive_dish')]
     public function mostExpensiveDish(EntityManagerInterface $em): Response
     {
-        $conn = $em->getConnection();
+        $qb = $em->createQueryBuilder();
         
-        $sql = "
-            SELECT 
-                name,
-                price
-            FROM dish
-            ORDER BY price DESC
-            LIMIT 1
-        ";
+        $qb->select('d')
+           ->from('App\Entity\Dish', 'd')
+           ->orderBy('d.price', 'DESC')
+           ->setMaxResults(1);
         
-        $stmt = $conn->prepare($sql);
-        $result = $stmt->executeQuery();
-        $expensiveDish = $result->fetchAssociative();
+        $expensiveDish = $qb->getQuery()->getOneOrNullResult();
         
         return $this->render('food/most_expensive_dish.html.twig', [
             'dish' => $expensiveDish
